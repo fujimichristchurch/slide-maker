@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Song slide reformatter</title>
+<title>賛美スライドメーカー</title>
 <style>
   :root { color-scheme: light dark; --bg:#fff; --fg:#1b1b1b; --muted:#555; --card:#f4f4f6; --line:#c9c9d1; --accent:#1f4e79; --ok:#1d6b34; --err:#a4262c; --warn:#9c5700; }
   @media (prefers-color-scheme: dark) { :root { --bg:#16171a; --fg:#ececef; --muted:#a0a0a8; --card:#222328; --line:#3a3b42; --accent:#7fb2e5; --ok:#6fcf8a; --err:#ff8a8f; --warn:#ffca7a; } }
@@ -53,21 +53,20 @@
 </head>
 <body>
 <main>
-  <h1>Song slide reformatter</h1>
-  <p class="lead">Start from a song deck (title on slide 1, lyrics on the rest) or paste the lyrics as text. Everything runs in your browser. Your files and text are not uploaded anywhere.</p>
+  <h1>賛美スライドメーカー</h1>
 
   <div class="card">
-    <label>1. What do you have?</label>
+    <label>Lyric format / 歌詞の形式</label>
     <p style="margin:.2rem 0 .8rem">
-      <label style="display:inline;font-weight:500;margin-right:1.2rem"><input type="radio" name="mode" value="deck" checked> A song deck (.pptx)</label>
-      <label style="display:inline;font-weight:500"><input type="radio" name="mode" value="text"> Lyrics as text</label>
+      <label style="display:inline;font-weight:500;margin-right:1.2rem"><input type="radio" name="mode" value="deck" checked> PowerPoint (.pptx)</label>
+      <label style="display:inline;font-weight:500"><input type="radio" name="mode" value="text"> Lyrics / 歌詞</label>
     </p>
     <div id="deckBox">
-      <p class="hint">A small deck: title on slide 1, lyrics on the rest.</p>
       <input id="deck" type="file" accept=".pptx">
     </div>
     <div id="textBox" hidden>
-      <p class="hint">Paste the lyrics, or load a .txt file. The first line is <code>題名:Song title</code>; a <strong>blank line</strong> starts a new verse (new slide); furigana is optional: write <code>漢字《かんじ》</code>. Several songs can follow each other, each with its own 題名: line.</p>
+      <p class="hint">Paste the lyrics, or load a .txt file. Line 1: <code>題名:Song title</code>. A <strong>blank line</strong> starts a new verse (new slide). Furigana is optional: write <code>漢字《かんじ》</code>. Several songs can follow each other, each starting with its own 題名: line.</p>
+      <p class="hint">歌詞を貼り付けるか、.txtファイルを読み込みます。1行目は <code>題名:曲名</code>。<strong>空行</strong>を入れると新しい節（新しいスライド）になります。ふりがなは任意で、<code>漢字《かんじ》</code> の形で書きます。複数の曲を続けて書くこともでき、各曲の先頭に「題名:」の行を入れます。</p>
       <textarea id="lyrics" rows="12" style="width:100%;font:16px/1.5 system-ui,sans-serif;box-sizing:border-box;border:1px solid var(--line);border-radius:8px;padding:.6rem;background:var(--bg);color:var(--fg)" placeholder="題名:曲名&#10;&#10;私《わたし》たちのこの口《くち》は&#10;どうか主《しゅ》がこれをきよめて&#10;&#10;あなたのその御名《みな》は"></textarea>
       <p class="hint" style="margin-top:.4rem">Or load a text file: <input id="txtfile" type="file" accept=".txt,text/plain" style="width:auto"></p>
     </div>
