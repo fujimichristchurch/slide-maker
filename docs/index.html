@@ -54,13 +54,24 @@
 <body>
 <main>
   <h1>Song slide reformatter</h1>
-  <p class="lead">Slide 1 = song title, the other slides = lyrics. Everything runs in your browser. Your files are not uploaded anywhere.</p>
+  <p class="lead">Start from a song deck (title on slide 1, lyrics on the rest) or paste the lyrics as text. Everything runs in your browser. Your files and text are not uploaded anywhere.</p>
 
   <div class="card">
-    <label for="deck">1. Song deck (.pptx)</label>
-    <p class="hint">A small deck: title on slide 1, lyrics on the rest.</p>
-    <input id="deck" type="file" accept=".pptx">
-    <br><br>
+    <label>1. What do you have?</label>
+    <p style="margin:.2rem 0 .8rem">
+      <label style="display:inline;font-weight:500;margin-right:1.2rem"><input type="radio" name="mode" value="deck" checked> A song deck (.pptx)</label>
+      <label style="display:inline;font-weight:500"><input type="radio" name="mode" value="text"> Lyrics as text</label>
+    </p>
+    <div id="deckBox">
+      <p class="hint">A small deck: title on slide 1, lyrics on the rest.</p>
+      <input id="deck" type="file" accept=".pptx">
+    </div>
+    <div id="textBox" hidden>
+      <p class="hint">Paste the lyrics, or load a .txt file. The first line is <code>題名:Song title</code>; a <strong>blank line</strong> starts a new verse (new slide); furigana is optional: write <code>漢字《かんじ》</code>. Several songs can follow each other, each with its own 題名: line.</p>
+      <textarea id="lyrics" rows="12" style="width:100%;font:16px/1.5 system-ui,sans-serif;box-sizing:border-box;border:1px solid var(--line);border-radius:8px;padding:.6rem;background:var(--bg);color:var(--fg)" placeholder="題名:曲名&#10;&#10;私《わたし》たちのこの口《くち》は&#10;どうか主《しゅ》がこれをきよめて&#10;&#10;あなたのその御名《みな》は"></textarea>
+      <p class="hint" style="margin-top:.4rem">Or load a text file: <input id="txtfile" type="file" accept=".txt,text/plain" style="width:auto"></p>
+    </div>
+    <br>
     <details class="advanced">
       <summary>Advanced options</summary>
       <div class="advanced-fields">
@@ -104,7 +115,7 @@
 
 <script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
 <script>
-const PY = ['lib','fonts','extract','build','checklist','web'];   // __init__.py is written below: GitHub Pages hides files starting with _
+const PY = ['lib','fonts','extract','build','checklist','textin','web'];   // __init__.py is written below: GitHub Pages hides files starting with _
 const $ = id => document.getElementById(id);
 const logEl = $('log');
 let pyodide = null, ready = false, blobUrls = [];
@@ -156,8 +167,17 @@ function handleProgress(jsonStr) {
   }
 }
 
-function refresh() { $('go').disabled = !(ready && $('deck').files[0]); }
+const mode = () => document.querySelector('input[name=mode]:checked').value;
+function refresh() { $('go').disabled = !(ready && (mode() === 'text' ? $('lyrics').value.trim().length > 0 : $('deck').files[0])); }
 ['deck','tpl','font'].forEach(i => $(i).addEventListener('change', refresh));
+$('lyrics').addEventListener('input', refresh);
+document.querySelectorAll('input[name=mode]').forEach(r => r.addEventListener('change', () => {
+  $('deckBox').hidden = mode() !== 'deck'; $('textBox').hidden = mode() !== 'text'; refresh();
+}));
+$('txtfile').addEventListener('change', async () => {
+  const f = $('txtfile').files[0]; if (!f) return;
+  $('lyrics').value = (await f.text()).replace(/^\uFEFF/, ''); refresh();
+});
 
 async function boot() {
   try {
@@ -170,12 +190,12 @@ async function boot() {
     pyodide.FS.mkdirTree('/pkg/sanbi_reformat'); pyodide.FS.mkdirTree('/work');
     pyodide.FS.writeFile('/pkg/sanbi_reformat/__init__.py', '__version__ = "0.1.0"\n');
     for (const f of PY) {
-      const r = await fetch('py/sanbi_reformat/' + f + '.py?v=2');
+      const r = await fetch('py/sanbi_reformat/' + f + '.py?v=3');
       if (!r.ok) throw new Error('Could not load ' + f + '.py');
       pyodide.FS.writeFile('/pkg/sanbi_reformat/' + f + '.py', await r.text());
     }
     ready = true;
-    $('status').textContent = 'Ready. Choose your song deck, then press Convert.';
+    $('status').textContent = 'Ready. Choose your song deck or paste lyrics, then press Convert.';
     $('status').className = 'ok';
     log('Ready.', 'ok');
     refresh();
@@ -369,7 +389,8 @@ $('go').addEventListener('click', async () => {
 
   try {
     await yieldUI();
-    await readInto('deck', '/work/deck.pptx');
+    const textMode = mode() === 'text';
+    if (!textMode) await readInto('deck', '/work/deck.pptx');
     setProgress(2, 'Loading template deck...');
     await yieldUI();
 
@@ -407,7 +428,14 @@ $('go').addEventListener('click', async () => {
     pyodide.globals.set('yield_js', yieldUI);
     await yieldUI();
 
-    const resJson = await pyodide.runPythonAsync(`
+    pyodide.globals.set('lyrics_text', $('lyrics').value);
+    const resJson = await pyodide.runPythonAsync(textMode ? `
+import sys
+if '/pkg' not in sys.path:
+    sys.path.insert(0, '/pkg')
+from sanbi_reformat.web import run_text_async
+await run_text_async(lyrics_text, '/work/template.pptx', font_arg, '/work/out.pptx', '/work/out.docx', log=log_js, on_progress=progress_js, yield_fn=yield_js)
+` : `
 import sys
 if '/pkg' not in sys.path:
     sys.path.insert(0, '/pkg')
@@ -417,7 +445,11 @@ await run_async('/work/deck.pptx', '/work/template.pptx', font_arg, '/work/out.p
 
     const res = JSON.parse(resJson);
     const ck = res.checklist;
-    const base = ($('deck').files[0].name || 'deck.pptx').replace(/\.pptx$/i, '');
+    let base;
+    if (textMode) {
+      const m = $('lyrics').value.match(/^\s*(?:題名|タイトル|title)\s*[:：]\s*(.+?)\s*$/im);
+      base = (m ? m[1] : 'lyrics').replace(/[\\/:*?"<>|]/g, '').trim() || 'lyrics';
+    } else base = ($('deck').files[0].name || 'deck.pptx').replace(/\.pptx$/i, '');
 
     offer('/work/out.pptx', base + '_NEW.pptx', 'application/vnd.openxmlformats-officedocument.presentationml.presentation', 'Download ' + base + '_NEW.pptx', false);
 

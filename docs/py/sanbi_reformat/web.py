@@ -102,3 +102,66 @@ async def run_async(
         'flagged': flagged,
         'checklist': summary,
     }, ensure_ascii=False)
+
+
+async def run_text_async(
+    text,
+    template,
+    font_path,
+    out_pptx,
+    out_docx,
+    max_em=None,
+    ppp=12,
+    supersample=2,
+    log=print,
+    on_progress=None,
+    yield_fn=None,
+):
+    """Build a deck from pasted lyrics (see textin.py for the format). The new deck is built on the template."""
+    from .textin import text_to_songs
+    from . import extract as E
+
+    async def step_ui():
+        if yield_fn is not None:
+            await yield_fn()
+
+    def emit(ev):
+        if on_progress is not None:
+            on_progress(json.dumps(ev, ensure_ascii=False))
+
+    emit({'phase': 'read_deck'})
+    await step_ui()
+    font = fonts.resolve(font_path) if font_path else {'path': '/work/bundled_font.ttc', 'index': 0, 'kind': 'free'}
+    max_em = max_em or auto_max_em(template, template)
+    lib.MAX_EM = max_em
+    del E.WARNINGS[:]
+    songs = text_to_songs(text, max_em)
+    log('%d song(s) found: %s' % (len(songs), ', '.join(' '.join(s['title_lines']) for s in songs)))
+    emit({'phase': 'extract_scan', 'song_count': len(songs)})
+    await step_ui()
+
+    def prog(i, n, name):
+        log('Building %d/%d: %s' % (i, n, name))
+
+    bgen = _build_deck_steps(template, out_pptx, template, songs, {}, [], font, ppp, supersample, [], prog)
+    while True:
+        try:
+            ev = next(bgen)
+        except StopIteration as stop:
+            res = stop.value
+            break
+        emit(ev)
+        await step_ui()
+
+    emit({'phase': 'checklist'})
+    await step_ui()
+    warnings = get_warnings()
+    write_checklist(res, out_docx, 'the converted deck', warnings=warnings)
+    summary = summarize_checklist(res, warnings=warnings)
+    flagged = sum(len(c['slides']) + len(c['title_flags']) for c in res['checklist'])
+    log('Done: %d slides, %d items in the checklist.' % (res['total'], flagged))
+    for x in warnings:
+        log('WARNING: ' + x)
+    emit({'phase': 'done'})
+    await step_ui()
+    return json.dumps({'total_slides': res['total'], 'flagged': flagged, 'checklist': summary}, ensure_ascii=False)

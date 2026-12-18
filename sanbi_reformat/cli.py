@@ -8,7 +8,7 @@ from .checklist import write_checklist
 
 def main(argv=None):
     ap = argparse.ArgumentParser(prog='sanbi-reformat', description='Rebuild a worship-song deck: title slide + lyric slides (Word object with ruby) per section, using a template deck.')
-    ap.add_argument('input', help='source .pptx (one PowerPoint section per song)')
+    ap.add_argument('input', help='source .pptx (one PowerPoint section per song) or a .txt file of lyrics (see README)')
     ap.add_argument('--template', help='template .pptx (default: the bundled MASTER_TEMPLATE.pptx)')
     ap.add_argument('--out', help='output .pptx (default: <input>_NEW.pptx)')
     ap.add_argument('--checklist', help='output checklist .docx (default: <input>_checklist.docx)')
@@ -31,14 +31,19 @@ def main(argv=None):
     else: print('Previews are drawn with MS PGothic from', font['path'])
     ov = json.loads(Path(a.overrides).read_text(encoding='utf8')) if a.overrides else {}
     from . import lib
-    max_em = a.max_em or auto_max_em(str(inp), a.template)
+    max_em = a.max_em or auto_max_em(a.template if inp.suffix.lower() == '.txt' else str(inp), a.template)
     lib.MAX_EM = max_em
     print('Longest line allowed: %.1f characters' % max_em)
-    songs, repair, kept = extract_songs(str(inp), ov, a.keep_first, a.limit, max_em)
+    src = str(inp)
+    if inp.suffix.lower() == '.txt':
+        from .textin import text_to_songs
+        songs = text_to_songs(inp.read_text(encoding='utf-8-sig'), max_em); repair = {}; kept = []; src = a.template   # new deck is built on the template
+    else:
+        songs, repair, kept = extract_songs(src, ov, a.keep_first, a.limit, max_em)
     print('%d songs found' % len(songs))
     t0 = time.time()
     def prog(i, n, name): print('  [%d/%d] %s' % (i, n, name), flush=True)
-    res = build_deck(str(inp), out, a.template, songs, repair, kept, font, a.preview_ppp, a.supersample, ov.get('song_notes', []), prog)
+    res = build_deck(src, out, a.template, songs, repair, kept, font, a.preview_ppp, a.supersample, ov.get('song_notes', []), prog)
     write_checklist(res, ck, Path(out).name, warnings=get_warnings())
     print('Wrote', out, '(%d slides)' % res['total']); print('Wrote', ck)
     if res['fallback_chars']: print('Characters missing from the font (drawn with a fallback):', res['fallback_chars'])
