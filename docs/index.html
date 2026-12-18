@@ -375,6 +375,14 @@ function renderFindings(ck) {
   el.appendChild(box);
 }
 
+function songBaseName(text) {
+  const t = text.replace(/^\uFEFF/, '');
+  const m = t.match(/^\s*(?:題名|タイトル|title)\s*[:：]\s*(.+?)\s*$/im);
+  const first = t.split(/\r?\n/).map(s => s.trim()).find(s => s);      // no 題名: line -> first line, like the converter
+  const name = (m ? m[1] : (first || 'lyrics')).replace(/[\\/:*?"<>|]/g, '').trim();
+  return name || 'lyrics';
+}
+
 $('go').addEventListener('click', async () => {
   $('go').disabled = true;
   $('out').hidden = true;
@@ -446,11 +454,11 @@ await run_async('/work/deck.pptx', '/work/template.pptx', font_arg, '/work/out.p
     const ck = res.checklist;
     let base;
     if (textMode) {
-      const m = $('lyrics').value.match(/^\s*(?:題名|タイトル|title)\s*[:：]\s*(.+?)\s*$/im);
-      base = (m ? m[1] : 'lyrics').replace(/[\\/:*?"<>|]/g, '').trim() || 'lyrics';
+      base = songBaseName($('lyrics').value);
     } else base = ($('deck').files[0].name || 'deck.pptx').replace(/\.pptx$/i, '');
 
-    offer('/work/out.pptx', base + '_NEW.pptx', 'application/vnd.openxmlformats-officedocument.presentationml.presentation', 'Download ' + base + '_NEW.pptx', false);
+    const suffix = textMode ? '' : '_NEW';      // pasted lyrics: just the song name; a converted deck keeps _NEW so it never shares the original's name
+    offer('/work/out.pptx', base + suffix + '.pptx', 'application/vnd.openxmlformats-officedocument.presentationml.presentation', 'Download ' + base + suffix + '.pptx', false);
 
     if (ck.has_problems) {
       offer('/work/out.docx', base + '_checklist.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'Download checklist (.docx, optional)', true);
