@@ -19,6 +19,7 @@ def main(argv=None):
     ap.add_argument('--max-em', type=float, default=None, help='longest line, in 20pt character widths (default: worked out from the slide size)')
     ap.add_argument('--preview-ppp', type=int, default=12, help='preview picture pixels per Word point (default 12)')
     ap.add_argument('--supersample', type=int, default=2, help='draw previews this many times larger, then smooth down (default 2)')
+    ap.add_argument('--merge-short-verses', action='store_true', help='join neighbouring verses of under 3 lines when they fit on one slide (default: a blank line always starts a new slide)')
     ap.add_argument('--limit', type=int, help='only convert the first N songs (for a quick test)')
     ap.add_argument('--version', action='version', version=__version__)
     a = ap.parse_args(argv)
@@ -33,6 +34,7 @@ def main(argv=None):
     from . import lib
     max_em = a.max_em or auto_max_em(a.template if inp.suffix.lower() == '.txt' else str(inp), a.template)
     lib.MAX_EM = max_em
+    lib.MERGE_SHORT_VERSES = a.merge_short_verses
     print('Longest line allowed: %.1f characters' % max_em)
     src = str(inp)
     if inp.suffix.lower() == '.txt':
