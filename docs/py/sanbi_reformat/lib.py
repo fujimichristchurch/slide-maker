@@ -7,6 +7,7 @@ A = 'http://schemas.openxmlformats.org/drawingml/2006/main'
 def wq(t): return '{%s}%s' % (W, t)
 def aq(t): return '{%s}%s' % (A, t)
 
+MERGE_SHORT_VERSES = False   # False: a blank line always starts a new slide (breaks are protected)
 MAX_EM = 14.5          # default max line width in 20pt "em" units (16:10 slide, template scale)
 KANJI_RE = re.compile(u'[\u4e00-\u9fff\u3400-\u4dbf\u3005]')
 KANA_RE = re.compile(u'[\u3041-\u3096\u30a1-\u30faー]')
@@ -341,7 +342,8 @@ def chunk_block(raw):
     if cur: stanzas.append(cur)
     groups = []
     for s in stanzas:
-        if groups and len(groups[-1]) + len(s) <= 5 and (len(groups[-1]) < 3 or len(s) < 3):
+        # a blank line is a protected break: short verses are only joined when MERGE_SHORT_VERSES is switched on
+        if MERGE_SHORT_VERSES and groups and len(groups[-1]) + len(s) <= 5 and (len(groups[-1]) < 3 or len(s) < 3):
             groups[-1] = groups[-1] + s
         else: groups.append(list(s))
     out = []
