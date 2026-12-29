@@ -116,6 +116,7 @@ async def run_text_async(
     log=print,
     on_progress=None,
     yield_fn=None,
+    title=None,
 ):
     """Build a deck from pasted lyrics (see textin.py for the format). The new deck is built on the template."""
     from .textin import text_to_songs
@@ -135,7 +136,7 @@ async def run_text_async(
     max_em = max_em or auto_max_em(template, template)
     lib.MAX_EM = max_em
     del E.WARNINGS[:]
-    songs = text_to_songs(text, max_em)
+    songs = text_to_songs(text, max_em, title=title, first_line_title=False)
     log('%d song(s) found: %s' % (len(songs), ', '.join(' '.join(s['title_lines']) for s in songs)))
     emit({'phase': 'extract_scan', 'song_count': len(songs)})
     await step_ui()
