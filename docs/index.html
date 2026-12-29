@@ -65,10 +65,21 @@
       <input id="deck" type="file" accept=".pptx">
     </div>
     <div id="textBox" hidden>
-      <p class="hint">Paste the lyrics, or load a .txt file. Line 1: <code>題名:Song title</code>. A <strong>blank line</strong> starts a new verse (new slide). Furigana is optional: write <code>漢字《かんじ》</code>. Several songs can follow each other, each starting with its own 題名: line.</p>
-      <p class="hint">歌詞を貼り付けるか、.txtファイルを読み込みます。1行目は <code>題名:曲名</code>。<strong>空行</strong>を入れると新しい節（新しいスライド）になります。ふりがなは任意で、<code>漢字《かんじ》</code> の形で書きます。複数の曲を続けて書くこともでき、各曲の先頭に「題名:」の行を入れます。</p>
-      <textarea id="lyrics" rows="12" style="width:100%;font:16px/1.5 system-ui,sans-serif;box-sizing:border-box;border:1px solid var(--line);border-radius:8px;padding:.6rem;background:var(--bg);color:var(--fg)" placeholder="題名:曲名&#10;&#10;私《わたし》たちのこの口《くち》は&#10;どうか主《しゅ》がこれをきよめて&#10;&#10;あなたのその御名《みな》は"></textarea>
-      <p class="hint" style="margin-top:.4rem">Or load a text file: <input id="txtfile" type="file" accept=".txt,text/plain" style="width:auto"></p>
+      <label for="songTitle">Song title / 曲名</label>
+      <input id="songTitle" type="text" placeholder="例: 私たちのこの口は / e.g. Living Hope" style="width:100%;box-sizing:border-box;font:17px/1.4 system-ui,sans-serif;padding:.55rem .6rem;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg)">
+      <p class="hint" style="margin:.2rem 0 1rem">Shown on the title slide and in the footer. / タイトルスライドとフッターに表示されます。</p>
+
+      <label for="lyrics">Lyrics / 歌詞</label>
+      <p class="hint">Paste the lyrics, or load a .txt file. A <strong>blank line</strong> starts a new verse (new slide). Furigana is optional: write the kana in brackets straight after the kanji. Any of these styles works:</p>
+      <p class="hint">歌詞を貼り付けるか、.txtファイルを読み込みます。<strong>空行</strong>を入れると新しい節（新しいスライド）になります。ふりがなは任意で、漢字の直後にかなを括弧で囲んで書きます。次の書き方がすべて使えます。</p>
+      <p style="margin:.3rem 0 .2rem;line-height:2">
+        <code>恵（めぐ）み</code> <code>恵(めぐ)み</code> <code>恵《めぐ》み</code> <code>恵「めぐ」み</code>
+        <code>恵[めぐ]み</code> <code>恵［めぐ］み</code> <code>恵【めぐ】み</code> <code>恵〈めぐ〉み</code>
+      </p>
+      <p class="hint" style="margin-top:.2rem">All become real furigana. Put only the reading of the kanji in the bracket: <code>恵（めぐ）み</code> works, <code>恵み（めぐみ）</code> does not. / どれも本物のふりがなになります。括弧には漢字の読みだけを入れます（<code>恵（めぐ）み</code> は可、<code>恵み（めぐみ）</code> は不可）。</p>
+      <p class="hint">Several songs in one box: leave the song title empty and start each song with <code>題名:曲名</code>. / 複数の曲: 曲名欄を空にして、各曲の先頭に <code>題名:曲名</code> の行を入れます。</p>
+      <textarea id="lyrics" rows="12" style="width:100%;font:16px/1.5 system-ui,sans-serif;box-sizing:border-box;border:1px solid var(--line);border-radius:8px;padding:.6rem;background:var(--bg);color:var(--fg)" placeholder="私《わたし》たちのこの口《くち》は&#10;どうか主《しゅ》がこれをきよめて&#10;&#10;あなたのその御名《みな》は"></textarea>
+      <p class="hint" style="margin-top:.4rem">Or load a text file / テキストファイルを読み込む: <input id="txtfile" type="file" accept=".txt,text/plain" style="width:auto"></p>
     </div>
     <br>
     <details class="advanced">
@@ -167,9 +178,11 @@ function handleProgress(jsonStr) {
 }
 
 const mode = () => document.querySelector('input[name=mode]:checked').value;
-function refresh() { $('go').disabled = !(ready && (mode() === 'text' ? $('lyrics').value.trim().length > 0 : $('deck').files[0])); }
+const hasMarker = t => /^\s*(?:題名|タイトル|title)\s*[:：]/im.test(t);
+function refresh() { $('go').disabled = !(ready && (mode() === 'text' ? ($('lyrics').value.trim().length > 0 && ($('songTitle').value.trim().length > 0 || hasMarker($('lyrics').value))) : $('deck').files[0])); }
 ['deck','tpl','font'].forEach(i => $(i).addEventListener('change', refresh));
 $('lyrics').addEventListener('input', refresh);
+$('songTitle').addEventListener('input', refresh);
 document.querySelectorAll('input[name=mode]').forEach(r => r.addEventListener('change', () => {
   $('deckBox').hidden = mode() !== 'deck'; $('textBox').hidden = mode() !== 'text'; refresh();
 }));
@@ -375,11 +388,10 @@ function renderFindings(ck) {
   el.appendChild(box);
 }
 
-function songBaseName(text) {
+function songBaseName(text, title) {
   const t = text.replace(/^\uFEFF/, '');
   const m = t.match(/^\s*(?:題名|タイトル|title)\s*[:：]\s*(.+?)\s*$/im);
-  const first = t.split(/\r?\n/).map(s => s.trim()).find(s => s);      // no 題名: line -> first line, like the converter
-  const name = (m ? m[1] : (first || 'lyrics')).replace(/[\\/:*?"<>|]/g, '').trim();
+  const name = (title || (m ? m[1] : 'lyrics')).replace(/[\\/:*?"<>|]/g, '').trim();
   return name || 'lyrics';
 }
 
@@ -436,12 +448,13 @@ $('go').addEventListener('click', async () => {
     await yieldUI();
 
     pyodide.globals.set('lyrics_text', $('lyrics').value);
+    pyodide.globals.set('song_title', $('songTitle').value.trim());
     const resJson = await pyodide.runPythonAsync(textMode ? `
 import sys
 if '/pkg' not in sys.path:
     sys.path.insert(0, '/pkg')
 from sanbi_reformat.web import run_text_async
-await run_text_async(lyrics_text, '/work/template.pptx', font_arg, '/work/out.pptx', '/work/out.docx', log=log_js, on_progress=progress_js, yield_fn=yield_js)
+await run_text_async(lyrics_text, '/work/template.pptx', font_arg, '/work/out.pptx', '/work/out.docx', log=log_js, on_progress=progress_js, yield_fn=yield_js, title=(song_title or None))
 ` : `
 import sys
 if '/pkg' not in sys.path:
@@ -454,7 +467,7 @@ await run_async('/work/deck.pptx', '/work/template.pptx', font_arg, '/work/out.p
     const ck = res.checklist;
     let base;
     if (textMode) {
-      base = songBaseName($('lyrics').value);
+      base = songBaseName($('lyrics').value, $('songTitle').value.trim());
     } else base = ($('deck').files[0].name || 'deck.pptx').replace(/\.pptx$/i, '');
 
     const suffix = textMode ? '' : '_NEW';      // pasted lyrics: just the song name; a converted deck keeps _NEW so it never shares the original's name
