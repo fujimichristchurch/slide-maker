@@ -145,7 +145,13 @@ def txbody_to_rawlines(sp_el):
             out.append([('t', l)] if l.strip(' \u3000') else None)
     return out
 
-PAREN_RUBY = re.compile(u'([\u4e00-\u9fff\u3005]+)[ \u3000]*[\uff08(][ \u3000]*([\u3041-\u3096\u30a1-\u30faー ]+?)[ \u3000]*[\uff09)]')
+# furigana written in brackets straight after kanji (kana only inside): （）() 《》 「」 [] ［］ 【】 〈〉
+_BRACKET_PAIRS = [(u'\uff08', u'\uff09'), ('(', ')'), (u'\u300a', u'\u300b'), (u'\u300c', u'\u300d'), ('[', ']'),
+                  (u'\uff3b', u'\uff3d'), (u'\u3010', u'\u3011'), (u'\u3008', u'\u3009')]
+_KANA_IN = u'([\u3041-\u3096\u30a1-\u30faー ]+?)'
+PAREN_RUBY = re.compile(u'([\u4e00-\u9fff\u3005]+)[ \u3000]*(?:' + '|'.join(
+    u'%s[ \u3000]*%s[ \u3000]*%s' % (re.escape(o), _KANA_IN, re.escape(c)) for o, c in _BRACKET_PAIRS) + ')')
+
 def paren_to_ruby(items):
     out = []
     n = 0
@@ -154,7 +160,8 @@ def paren_to_ruby(items):
         s = it[1]; pos = 0
         for m in PAREN_RUBY.finditer(s):
             if m.start() > pos: out.append(('t', s[pos:m.start()]))
-            out.append(('r', m.group(1), m.group(2).replace(' ', ''))); n += 1
+            reading = next(g for g in m.groups()[1:] if g is not None)
+            out.append(('r', m.group(1), reading.replace(' ', ''))); n += 1
             pos = m.end()
         if pos < len(s): out.append(('t', s[pos:]))
     return merge_text(out), n

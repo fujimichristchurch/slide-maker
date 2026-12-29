@@ -3,7 +3,7 @@
 
     題名:私たちのこの口は          (also: タイトル: / Title:)
     (blank line = verse break)
-    私《わたし》たちのこの口《くち》は...   furigana as 漢字《かな》 or 漢字（かな）, optional
+    私《わたし》たちのこの口《くち》は...   furigana optional, in brackets right after the kanji: 漢字《かな》 （） () 「」 [] ［］ 【】 〈〉
 
 Several songs can follow each other; each starts with its own 題名: line."""
 import re
@@ -22,15 +22,22 @@ def parse_line(s):
     items, _ = paren_to_ruby(merge_text(items))
     return items
 
-def text_to_songs(text, max_em=None):
+def text_to_songs(text, max_em=None, title=None, first_line_title=True):
+    """title: if given, the whole text is the lyrics of that one song (no 題名: line needed).
+    Otherwise songs start at 題名: lines; with first_line_title the first line is used when there is none."""
     text = text.replace('\r\n', '\n').replace('\r', '\n')
     chunks = []; cur = None
-    for ln in text.split('\n'):
-        m = TITLE_RE.match(ln)
-        if m: cur = {'title': m.group(1), 'lines': []}; chunks.append(cur)
-        elif cur is None:
-            if ln.strip(): cur = {'title': ln.strip(), 'lines': []}; chunks.append(cur)      # no marker: first line is the title
-        else: cur['lines'].append(ln)
+    if title and title.strip():
+        chunks = [{'title': title.strip(), 'lines': text.split('\n')}]
+    else:
+        for ln in text.split('\n'):
+            m = TITLE_RE.match(ln)
+            if m: cur = {'title': m.group(1), 'lines': []}; chunks.append(cur)
+            elif cur is None:
+                if ln.strip() and first_line_title: cur = {'title': ln.strip(), 'lines': []}; chunks.append(cur)
+            else: cur['lines'].append(ln)
+        if not chunks and text.strip() and not first_line_title:
+            raise ValueError(u'Enter a song title (or start the text with a 題名: line).')
     songs = []
     for c in chunks:
         raw = [parse_line(l.strip()) if l.strip() else None for l in c['lines']]

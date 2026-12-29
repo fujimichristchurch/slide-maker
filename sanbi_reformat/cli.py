@@ -19,6 +19,7 @@ def main(argv=None):
     ap.add_argument('--max-em', type=float, default=None, help='longest line, in 20pt character widths (default: worked out from the slide size)')
     ap.add_argument('--preview-ppp', type=int, default=12, help='preview picture pixels per Word point (default 12)')
     ap.add_argument('--supersample', type=int, default=2, help='draw previews this many times larger, then smooth down (default 2)')
+    ap.add_argument('--title', help='song title for a .txt lyrics file (otherwise the 題名: line, or the first line)')
     ap.add_argument('--merge-short-verses', action='store_true', help='join neighbouring verses of under 3 lines when they fit on one slide (default: a blank line always starts a new slide)')
     ap.add_argument('--limit', type=int, help='only convert the first N songs (for a quick test)')
     ap.add_argument('--version', action='version', version=__version__)
@@ -39,7 +40,7 @@ def main(argv=None):
     src = str(inp)
     if inp.suffix.lower() == '.txt':
         from .textin import text_to_songs
-        songs = text_to_songs(inp.read_text(encoding='utf-8-sig'), max_em); repair = {}; kept = []; src = a.template   # new deck is built on the template
+        songs = text_to_songs(inp.read_text(encoding='utf-8-sig'), max_em, title=a.title); repair = {}; kept = []; src = a.template   # new deck is built on the template
     else:
         songs, repair, kept = extract_songs(src, ov, a.keep_first, a.limit, max_em)
     print('%d songs found' % len(songs))
