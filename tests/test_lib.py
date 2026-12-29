@@ -22,3 +22,16 @@ def test_chunking():
     assert [len(c) for c in chunk_block(mk(5))] == [5]
     assert [len(c) for c in chunk_block(mk(6))] == [3, 3]
     assert [len(c) for c in chunk_block(mk(9))] == [3, 3, 3]
+
+
+def test_all_bracket_styles():
+    for br in [u'（めぐ）', u'(めぐ)', u'《めぐ》', u'「めぐ」', u'[めぐ]', u'［めぐ］', u'【めぐ】', u'〈めぐ〉']:
+        items, n = paren_to_ruby([('t', u'恵' + br + u'み')])
+        assert n == 1 and items[0] == ('r', u'恵', u'めぐ'), br
+    assert paren_to_ruby([('t', u'「主よ」と叫ぶ')])[1] == 0          # a real quotation is left alone
+    assert paren_to_ruby([('t', u'恵み（めぐみ）')])[1] == 0
+
+def test_title_given_separately():
+    from sanbi_reformat.textin import text_to_songs
+    s = text_to_songs(u'一行目\n二行目', 16.3, title=u'曲名', first_line_title=False)[0]
+    assert s['title_lines'] == [u'曲名'] and len([l for l in s['blocks'][0]['lines'] if l]) == 2
