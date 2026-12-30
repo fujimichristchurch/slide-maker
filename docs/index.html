@@ -58,26 +58,23 @@
   <div class="card">
     <label>Lyric format / 歌詞の形式</label>
     <p style="margin:.2rem 0 .8rem">
-      <label style="display:inline;font-weight:500;margin-right:1.2rem"><input type="radio" name="mode" value="deck" checked> PowerPoint (.pptx)</label>
-      <label style="display:inline;font-weight:500"><input type="radio" name="mode" value="text"> Lyrics / 歌詞</label>
+      <label style="display:inline;font-weight:500;margin-right:1.2rem"><input type="radio" name="mode" value="text" checked> Lyrics / 歌詞</label>
+      <label style="display:inline;font-weight:500"><input type="radio" name="mode" value="deck"> PowerPoint (.pptx)</label>
     </p>
-    <div id="deckBox">
+    <div id="deckBox" hidden>
       <input id="deck" type="file" accept=".pptx">
     </div>
-    <div id="textBox" hidden>
+    <div id="textBox">
       <label for="songTitle">Song title / 曲名</label>
       <input id="songTitle" type="text" placeholder="例: 私たちのこの口は / e.g. Living Hope" style="width:100%;box-sizing:border-box;font:17px/1.4 system-ui,sans-serif;padding:.55rem .6rem;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg)">
       <p class="hint" style="margin:.2rem 0 1rem">Shown on the title slide and in the footer. / タイトルスライドとフッターに表示されます。</p>
 
       <label for="lyrics">Lyrics / 歌詞</label>
-      <p class="hint">Paste the lyrics, or load a .txt file. A <strong>blank line</strong> starts a new verse (new slide). Furigana is optional: write the kana in brackets straight after the kanji. Any of these styles works:</p>
-      <p class="hint">歌詞を貼り付けるか、.txtファイルを読み込みます。<strong>空行</strong>を入れると新しい節（新しいスライド）になります。ふりがなは任意で、漢字の直後にかなを括弧で囲んで書きます。次の書き方がすべて使えます。</p>
+      <p class="hint">A <strong>blank line</strong> starts a new slide. / <strong>空行</strong>を入れると新しいスライドになります。</p>
       <p style="margin:.3rem 0 .2rem;line-height:2">
         <code>恵（めぐ）み</code> <code>恵(めぐ)み</code> <code>恵《めぐ》み</code> <code>恵「めぐ」み</code>
         <code>恵[めぐ]み</code> <code>恵［めぐ］み</code> <code>恵【めぐ】み</code> <code>恵〈めぐ〉み</code>
       </p>
-      <p class="hint" style="margin-top:.2rem">All become real furigana. Put only the reading of the kanji in the bracket: <code>恵（めぐ）み</code> works, <code>恵み（めぐみ）</code> does not. / どれも本物のふりがなになります。括弧には漢字の読みだけを入れます（<code>恵（めぐ）み</code> は可、<code>恵み（めぐみ）</code> は不可）。</p>
-      <p class="hint">Several songs in one box: leave the song title empty and start each song with <code>題名:曲名</code>. / 複数の曲: 曲名欄を空にして、各曲の先頭に <code>題名:曲名</code> の行を入れます。</p>
       <textarea id="lyrics" rows="12" style="width:100%;font:16px/1.5 system-ui,sans-serif;box-sizing:border-box;border:1px solid var(--line);border-radius:8px;padding:.6rem;background:var(--bg);color:var(--fg)" placeholder="私《わたし》たちのこの口《くち》は&#10;どうか主《しゅ》がこれをきよめて&#10;&#10;あなたのその御名《みな》は"></textarea>
       <p class="hint" style="margin-top:.4rem">Or load a text file / テキストファイルを読み込む: <input id="txtfile" type="file" accept=".txt,text/plain" style="width:auto"></p>
     </div>
@@ -117,10 +114,6 @@
   <h2 style="font-size:1.05rem;margin-top:1.6rem">Progress</h2>
   <div id="log" aria-live="polite"></div>
 
-  <details>
-    <summary>Notes</summary>
-    <p>A 5-slide song takes roughly 10&ndash;30 seconds. This page needs an internet connection to load the converter, but your own files never leave your computer. Previews are pictures drawn in MS PGothic; they are not Word's own rendering. Not yet tested on every browser: if it fails, copy the text in the progress box when reporting it.</p>
-  </details>
 </main>
 
 <script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
