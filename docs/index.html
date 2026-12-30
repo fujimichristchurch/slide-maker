@@ -7,7 +7,7 @@
 <style>
   :root { color-scheme: light dark; --bg:#fff; --fg:#1b1b1b; --muted:#555; --card:#f4f4f6; --line:#c9c9d1; --accent:#1f4e79; --ok:#1d6b34; --err:#a4262c; --warn:#9c5700; }
   @media (prefers-color-scheme: dark) { :root { --bg:#16171a; --fg:#ececef; --muted:#a0a0a8; --card:#222328; --line:#3a3b42; --accent:#7fb2e5; --ok:#6fcf8a; --err:#ff8a8f; --warn:#ffca7a; } }
-  body { margin:0; background:var(--bg); color:var(--fg); font:12px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:17px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
   main { max-width: 42rem; margin: 0 auto; padding: 1.5rem 1.1rem 4rem; }
   h1 { font-size: 1.5rem; margin: 0 0 .3rem; }
   p.lead { color: var(--muted); margin-top: 0; }
@@ -49,6 +49,7 @@
   .badge-furi { background: rgba(156,87,0,.15); color: var(--warn); }
   .badge-other { background: rgba(164,38,44,.14); color: var(--err); }
   .badge-title { background: rgba(128,128,128,.16); color: var(--fg); }
+  #status:empty { display: none; }
 </style>
 </head>
 <body>
@@ -75,10 +76,8 @@
         <code>恵（めぐ）み</code> <code>恵(めぐ)み</code> <code>恵《めぐ》み</code> <code>恵「めぐ」み</code>
         <code>恵[めぐ]み</code> <code>恵［めぐ］み</code> <code>恵【めぐ】み</code> <code>恵〈めぐ〉み</code>
       </p>
-      <textarea id="lyrics" rows="8" style="width:75%;font:14px/1.5 system-ui,sans-serif;box-sizing:border-box;border:1px solid var(--line);border-radius:8px;padding:.6rem;background:var(--bg);color:var(--fg)" placeholder="私《わたし》たちのこの口《くち》は&#10;どうか主《しゅ》がこれをきよめて&#10;&#10;あなたのその御名《みな》は"></textarea>
-      <p class="hint" style="margin-top:.4rem">Or load a text file / テキストファイルを読み込む: <input id="txtfile" type="file" accept=".txt,text/plain" style="width:auto"></p>
+      <textarea id="lyrics" rows="12" style="width:100%;font:16px/1.5 system-ui,sans-serif;box-sizing:border-box;border:1px solid var(--line);border-radius:8px;padding:.6rem;background:var(--bg);color:var(--fg)" placeholder="私《わたし》たちのこの口《くち》は&#10;どうか主《しゅ》がこれをきよめて&#10;&#10;あなたのその御名《みな》は"></textarea>
     </div>
-    <br>
     <details class="advanced">
       <summary>Advanced options</summary>
       <div class="advanced-fields">
@@ -179,10 +178,7 @@ $('songTitle').addEventListener('input', refresh);
 document.querySelectorAll('input[name=mode]').forEach(r => r.addEventListener('change', () => {
   $('deckBox').hidden = mode() !== 'deck'; $('textBox').hidden = mode() !== 'text'; refresh();
 }));
-$('txtfile').addEventListener('change', async () => {
-  const f = $('txtfile').files[0]; if (!f) return;
-  $('lyrics').value = (await f.text()).replace(/^\uFEFF/, ''); refresh();
-});
+
 
 async function boot() {
   try {
@@ -200,7 +196,7 @@ async function boot() {
       pyodide.FS.writeFile('/pkg/sanbi_reformat/' + f + '.py', await r.text());
     }
     ready = true;
-    $('status').textContent = 'Ready. Choose your song deck or paste lyrics, then press Convert.';
+    $('status').textContent = '';
     $('status').className = 'ok';
     log('Ready.', 'ok');
     refresh();
